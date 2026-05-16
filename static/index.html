@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  /* ── Reset & Tokens ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #001122;
+    --surface:   #002244;
+    --card:      #003366;
+    --border:    #004488;
+    --gold:      #00aaff;
+    --gold-lt:   #66ccff;
+    --gold-dk:   #0088cc;
+    --red:       #ff4444;
+    --text:      #ffffff;
+    --muted:     #aabbcc;
+    --vip-clr:   #ff66aa;
+    --prem-clr:  #00aaff;
+    --eco-clr:   #44ff88;
+    --radius:    12px;
+    --transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grain overlay ──────────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+
+  /* ── Typography ─────────────────────────────────────────────── */
+  h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+  /* ── Utilities ──────────────────────────────────────────────── */
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 8px; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+
+  /* ── Scrollbar ──────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--gold-dk); border-radius: 99px; }
+
+  /* ── NAV ────────────────────────────────────────────────────── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,15,0.88);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 900;
+    color: var(--gold);
+    letter-spacing: -0.5px;
+    cursor: pointer;
+  }
+  .nav-logo span { color: var(--text); }
+
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+
+  .nav-btn {
+    padding: 8px 18px; border-radius: 8px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 500;
+    cursor: pointer; transition: var(--transition);
+  }
+  .nav-btn-ghost { background: transparent; color: var(--muted); }
+  .nav-btn-ghost:hover { color: var(--text); background: var(--border); }
+  .nav-btn-gold { background: var(--gold); color: #0a0a0f; font-weight: 600; }
+  .nav-btn-gold:hover { background: var(--gold-lt); }
+  .nav-btn-outline { background: transparent; color: var(--gold); border: 1px solid var(--gold-dk); }
+  .nav-btn-outline:hover { background: rgba(201,168,76,0.1); }
+
+  #nav-user-info { color: var(--muted); font-size: 0.875rem; }
+  #nav-user-name { color: var(--gold); font-weight: 500; }
+
+  /* ── PAGES ──────────────────────────────────────────────────── */
+  .page { position: relative; z-index: 1; min-height: calc(100vh - 64px); }
+
+  /* ── HERO ───────────────────────────────────────────────────── */
+  .hero {
+    padding: 80px 32px 60px;
+    text-align: center;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(201,168,76,0.12) 0%, transparent 70%);
+  }
+
+  .hero-eyebrow {
+    display: inline-block; padding: 4px 16px;
+    border: 1px solid var(--gold-dk); border-radius: 99px;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 900;
+    line-height: 1.05; margin-bottom: 16px;
+    background: linear-gradient(135deg, var(--gold-lt) 0%, var(--gold) 50%, var(--gold-dk) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    color: var(--muted); font-size: 1.1rem; max-width: 500px; margin: 0 auto 36px;
+  }
+
+  /* ── Search & Filter ────────────────────────────────────────── */
+  .search-bar {
+    max-width: 560px; margin: 0 auto 48px;
+    display: flex; gap: 8px;
+  }
+
+  .search-bar input {
+    flex: 1; padding: 12px 18px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    outline: none; transition: var(--transition);
+  }
+  .search-bar input:focus { border-color: var(--gold-dk); }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  .search-bar button {
+    padding: 12px 22px; border-radius: 10px; border: none;
+    background: var(--gold); color: #0a0a0f; font-weight: 600;
+    cursor: pointer; transition: var(--transition);
+  }
+  .search-bar button:hover { background: var(--gold-lt); }
+
+  .genre-filters {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 48px;
+  }
+
+  .genre-chip {
+    padding: 6px 16px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: var(--transition);
+  }
+  .genre-chip:hover, .genre-chip.active {
+    border-color: var(--gold-dk); color: var(--gold); background: rgba(201,168,76,0.08);
+  }
+
+  /* ── Movie Grid ─────────────────────────────────────────────── */
+  .section-header {
+    padding: 0 32px 24px;
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  .section-header h2 { font-size: 1.75rem; color: var(--text); }
+  .section-header span { color: var(--muted); font-size: 0.875rem; }
+
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px; padding: 0 32px 60px;
+  }
+
+  .movie-card {
+    background: var(--card); border-radius: 16px;
+    border: 1px solid var(--border); overflow: hidden;
+    cursor: pointer; transition: var(--transition);
+    animation: fadeUp 0.4s ease both;
+  }
+  .movie-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--gold-dk);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,168,76,0.15);
+  }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .movie-poster {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover;
+    display: block; background: var(--surface);
+  }
+
+  .movie-info { padding: 16px; }
+  .movie-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  .movie-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+
+  .badge {
+    font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+    border-radius: 4px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .badge-blue { background: rgba(52,152,219,0.15); color: #5dade2; }
+  .badge-purple { background: rgba(155,89,182,0.15); color: #bb8fce; }
+
+  .movie-desc {
+    color: var(--muted); font-size: 0.8rem; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .book-btn {
+    width: 100%; padding: 10px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+    color: #0a0a0f; font-weight: 700; font-size: 0.875rem;
+    cursor: pointer; transition: var(--transition);
+    font-family: 'DM Sans', sans-serif; letter-spacing: 0.5px;
+  }
+  .book-btn:hover { filter: brightness(1.15); transform: scale(1.02); }
+
+  /* ── SHOW SELECTION PAGE ────────────────────────────────────── */
+  .page-header {
+    padding: 40px 32px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 24px;
+  }
+  .back-btn {
+    padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: var(--transition); font-size: 0.875rem;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap; align-self: center;
+  }
+  .back-btn:hover { border-color: var(--gold-dk); color: var(--gold); }
+
+  .page-header-info h2 { font-size: 2rem; margin-bottom: 8px; }
+  .page-header-meta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .meta-tag { color: var(--muted); font-size: 0.875rem; }
+  .meta-tag strong { color: var(--gold); }
+
+  .shows-container { padding: 32px; }
+
+  .theatre-picker { display: block; margin-bottom: 32px; }
+  .date-btn {
+    padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    cursor: pointer; transition: var(--transition);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .date-btn.active {
+    border-color: var(--gold); background: rgba(201,168,76,0.12); color: var(--gold);
+  }
+  .date-btn:hover:not(.active) { border-color: var(--border); color: var(--text); }
+
+  .shows-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;
+  }
+  .show-card {
+    background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+    padding: 20px; cursor: pointer; transition: var(--transition);
+  }
+  .show-card:hover { border-color: var(--gold-dk); background: rgba(201,168,76,0.05); }
+  .show-time { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 6px; }
+  .show-screen { color: var(--muted); font-size: 0.8rem; margin-bottom: 12px; }
+  .show-availability { font-size: 0.8rem; }
+  .avail-good { color: var(--eco-clr); }
+  .avail-low  { color: #e67e22; }
+  .avail-none { color: var(--red); }
+
+  /* ── SEAT SELECTION PAGE ────────────────────────────────────── */
+  .seat-page { padding: 32px; }
+
+  .seat-info-bar {
+    background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+    padding: 20px 24px; margin-bottom: 32px;
+    display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
+  }
+  .seat-info-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+  .seat-info-value { font-size: 1rem; font-weight: 600; margin-top: 2px; }
+
+  /* Screen arc */
+  .screen-container {
+    text-align: center; margin-bottom: 40px;
+    perspective: 500px;
+  }
+  .screen-arc {
+    display: inline-block;
+    width: 70%; max-width: 500px;
+    padding: 10px 0;
+    background: linear-gradient(to bottom, rgba(201,168,76,0.3), transparent);
+    border-radius: 50% 50% 0 0 / 20px 20px 0 0;
+    border-top: 2px solid var(--gold);
+    color: var(--gold); font-size: 0.7rem; letter-spacing: 4px;
+    text-transform: uppercase; margin-bottom: 8px;
+    transform: rotateX(15deg);
+  }
+  .screen-label { color: var(--muted); font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* Seat grid */
+  .seat-grid { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-bottom: 32px; }
+  .seat-row { display: flex; gap: 6px; align-items: center; }
+  .row-label {
+    width: 20px; text-align: center;
+    color: var(--muted); font-size: 0.75rem; font-weight: 600;
+  }
+  .seat {
+    width: 32px; height: 28px; border-radius: 6px 6px 4px 4px;
+    border: 1px solid transparent; cursor: pointer; transition: var(--transition);
+    font-size: 0.6rem; display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .seat::after {
+    content: ''; position: absolute; bottom: -3px;
+    left: 2px; right: 2px; height: 3px; border-radius: 0 0 3px 3px;
+    background: rgba(0,0,0,0.4);
+  }
+
+  .seat.classic   { background: rgba(255,102,170,0.2); border-color: rgba(255,102,170,0.4); }
+  .seat.standard  { background: rgba(68,255,136,0.2);  border-color: rgba(68,255,136,0.4);  }
+
+  .seat:hover:not(.booked):not(.selected) { filter: brightness(1.5); transform: scale(1.1); }
+
+  .seat.booked {
+    background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.08);
+    cursor: not-allowed; opacity: 0.4;
+  }
+  .seat.selected {
+    background: var(--gold); border-color: var(--gold-lt); color: #0a0a0f;
+    transform: scale(1.1);
+    box-shadow: 0 0 12px rgba(201,168,76,0.5);
+  }
+
+  .seat-legend {
+    display: flex; gap: 20px; justify-content: center; margin-bottom: 32px; flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+  .legend-dot {
+    width: 18px; height: 16px; border-radius: 4px 4px 3px 3px;
+    border: 1px solid transparent;
+  }
+
+  /* Booking summary */
+  .booking-summary {
+    background: var(--card); border-radius: 16px;
+    border: 1px solid var(--border); padding: 24px;
+    max-width: 500px; margin: 0 auto;
+  }
+  .booking-summary h3 { font-size: 1.25rem; margin-bottom: 16px; }
+  .summary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem;
+  }
+  .summary-row:last-of-type { border-bottom: none; }
+  .summary-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0 0; font-size: 1.15rem; font-weight: 700;
+  }
+  .total-amount { color: var(--gold); font-family: 'Playfair Display', serif; font-size: 1.5rem; }
+
+  .confirm-btn {
+    width: 100%; padding: 14px; border-radius: 10px; border: none; margin-top: 16px;
+    background: linear-gradient(135deg, var(--gold-dk), var(--gold), var(--gold-lt));
+    color: #0a0a0f; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: var(--transition);
+    font-family: 'DM Sans', sans-serif; letter-spacing: 0.5px;
+  }
+  .confirm-btn:hover:not(:disabled) { filter: brightness(1.1); transform: scale(1.02); }
+  .confirm-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── MY BOOKINGS PAGE ───────────────────────────────────────── */
+  .bookings-page { padding: 32px; }
+  .bookings-page h2 { font-size: 2rem; margin-bottom: 24px; }
+
+  .booking-card {
+    background: var(--card); border-radius: 16px; border: 1px solid var(--border);
+    padding: 24px; margin-bottom: 16px; transition: var(--transition);
+    animation: fadeUp 0.3s ease both;
+  }
+  .booking-card:hover { border-color: var(--gold-dk); }
+
+  .booking-card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+  }
+  .booking-movie-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; }
+  .booking-status {
+    padding: 4px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .status-confirmed { background: rgba(39,174,96,0.15); color: #5cb85c; }
+  .status-cancelled { background: rgba(224,82,82,0.15); color: var(--red); }
+
+  .booking-details { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; }
+  .booking-detail-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .booking-detail-value { font-size: 0.9rem; font-weight: 500; margin-top: 2px; }
+
+  .booking-seats { margin-bottom: 16px; }
+  .booking-seats-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .seats-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seat-chip {
+    padding: 3px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+    background: rgba(201,168,76,0.12); color: var(--gold); border: 1px solid var(--gold-dk);
+  }
+
+  .booking-footer {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .booking-total { font-size: 1.1rem; }
+  .booking-total strong { color: var(--gold); font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+
+  .cancel-btn {
+    padding: 8px 18px; border-radius: 8px; border: 1px solid rgba(224,82,82,0.3);
+    background: transparent; color: var(--red); cursor: pointer; transition: var(--transition);
+    font-family: 'DM Sans', sans-serif; font-size: 0.875rem;
+  }
+  .cancel-btn:hover { background: rgba(224,82,82,0.1); border-color: var(--red); }
+
+  .empty-state {
+    text-align: center; padding: 80px 32px; color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { margin-bottom: 20px; }
+
+  /* ── MODAL ──────────────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .modal {
+    background: var(--surface); border-radius: 20px;
+    border: 1px solid var(--border); padding: 36px;
+    width: 100%; max-width: 420px;
+    animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(30px) scale(0.97); } to { opacity:1; transform:none; } }
+
+  .modal-title { font-size: 1.75rem; margin-bottom: 6px; }
+  .modal-sub   { color: var(--muted); font-size: 0.875rem; margin-bottom: 28px; }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .form-input {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    outline: none; transition: var(--transition);
+  }
+  .form-input:focus { border-color: var(--gold-dk); box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+
+  .form-error { color: var(--red); font-size: 0.8rem; margin-top: 8px; }
+
+  .modal-submit {
+    width: 100%; padding: 13px; border-radius: 10px; border: none; margin-top: 8px;
+    background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+    color: #0a0a0f; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: var(--transition);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .modal-submit:hover { filter: brightness(1.1); }
+
+  .modal-switch { text-align: center; margin-top: 16px; font-size: 0.85rem; color: var(--muted); }
+  .modal-link { color: var(--gold); cursor: pointer; text-decoration: underline; }
+
+  .modal-close {
+    position: absolute; top: 16px; right: 20px;
+    background: none; border: none; color: var(--muted); font-size: 1.5rem;
+    cursor: pointer; line-height: 1;
+  }
+
+  /* ── TOAST ──────────────────────────────────────────────────── */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    padding: 12px 20px; border-radius: 10px;
+    font-size: 0.875rem; font-weight: 500;
+    animation: slideIn 0.3s ease;
+    max-width: 320px;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+  .toast-success { background: #1a3a2a; border: 1px solid #2d6a4a; color: #6fcf97; }
+  .toast-error   { background: #3a1a1a; border: 1px solid #6a2d2d; color: #eb5757; }
+  .toast-info    { background: #1a2a3a; border: 1px solid #2d4a6a; color: #6fafcf; }
+
+  /* ── Loading ────────────────────────────────────────────────── */
+  .loader {
+    display: flex; gap: 6px; justify-content: center; align-items: center; padding: 60px;
+  }
+  .loader span {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); animation: bounce 0.8s infinite;
+  }
+  .loader span:nth-child(2) { animation-delay: 0.15s; }
+  .loader span:nth-child(3) { animation-delay: 0.30s; }
+  @keyframes bounce { 0%,80%,100%{transform:scale(0.5);opacity:0.4} 40%{transform:scale(1.1);opacity:1} }
+
+  /* ── Responsive ─────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    nav { padding: 0 16px; }
+    .hero, .shows-container, .seat-page, .bookings-page { padding-left: 16px; padding-right: 16px; }
+    .movies-grid { padding: 0 16px 40px; }
+    .section-header { padding: 0 16px 20px; }
+    .seat { width: 26px; height: 22px; border-radius: 4px 4px 3px 3px; }
+    .page-header { padding: 24px 16px 20px; flex-direction: column; }
+  }
+
+  /* ── Print Styles ────────────────────────────────────────────── */
+  @media print {
+    body * { visibility: hidden; }
+    #ticket-content, #ticket-content * { visibility: visible; }
+    #ticket-content { position: absolute; left: 0; top: 0; width: 100%; }
+    .modal-close, .modal-submit { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">Cine<span>Hub</span></div>
+  <div class="nav-links" id="nav-links">
+    <span id="nav-user-info" class="hidden">
+      Welcome, <span id="nav-user-name"></span>
+    </span>
+    <button class="nav-btn nav-btn-ghost" id="btn-my-bookings" onclick="showMyBookings()" style="display:none">My Tickets</button>
+    <button class="nav-btn nav-btn-ghost" id="btn-profile" onclick="openModal('profile')" style="display:none">Profile</button>
+    <button class="nav-btn nav-btn-outline" id="btn-logout" onclick="logout()" style="display:none">Logout</button>
+    <button class="nav-btn nav-btn-ghost" id="btn-login" onclick="openModal('login')">Login</button>
+    <button class="nav-btn nav-btn-gold" id="btn-register" onclick="openModal('register')">Sign Up</button>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page" id="page-home">
+  <div class="hero">
+    <h1>Cinema Speaks</h1>
+    <center>
+    <h1>When Words Fail</h1>
+    </center>
+    <p>Book your cinema experience in seconds. Premium seats, blockbuster titles, unforgettable moments.</p>
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="Search movies, genres…" oninput="filterMovies()">
+      <button onclick="filterMovies()">Search</button>
+    </div>
+    <div class="genre-filters" id="genre-filters"></div>
+  </div>
+
+  <div class="section-header">
+    <h2>Now Playing</h2>
+    <span id="movie-count"></span>
+  </div>
+
+  <div class="movies-grid" id="movies-grid">
+    <div class="loader"><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<!-- SHOWS PAGE -->
+<div class="page hidden" id="page-shows">
+  <div class="page-header">
+    <button class="back-btn" onclick="showPage('home')">← Back</button>
+    <div class="page-header-info">
+      <h2 id="show-movie-title">—</h2>
+      <div class="page-header-meta">
+        <span class="meta-tag"><strong>Duration:</strong> <span id="show-duration">—</span></span>
+        <span class="meta-tag"><strong>Rating:</strong> <span id="show-rating">—</span></span>
+        <span class="meta-tag"><strong>Language:</strong> <span id="show-language">—</span></span>
+        <span class="meta-tag"><strong>Cast:</strong> <span id="show-cast">—</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="shows-container">
+    <div class="theatre-picker" id="theatre-picker"></div>
+    <div class="shows-grid" id="shows-grid">
+      <div class="loader"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- SEAT SELECTION PAGE -->
+<div class="page hidden" id="page-seats">
+  <div class="page-header">
+    <button class="back-btn" onclick="showPage('shows')">← Shows</button>
+    <div class="page-header-info">
+      <h2>Select Your Seats</h2>
+      <div class="page-header-meta">
+        <span class="meta-tag" id="seat-show-info">—</span>
+      </div>
+    </div>
+  </div>
+  <div class="seat-page">
+    <div class="seat-info-bar" id="seat-info-bar"></div>
+
+    <div class="screen-container">
+      <div class="screen-arc">SCREEN</div>
+      <div class="screen-label">All eyes this way</div>
+    </div>
+
+    <div class="seat-grid" id="seat-grid"></div>
+
+    <div class="seat-legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,102,170,0.2);border-color:rgba(255,102,170,0.4)"></div>
+        Classic — ₹100
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(68,255,136,0.2);border-color:rgba(68,255,136,0.4)"></div>
+        Standard — ₹220
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.08)"></div>
+        Booked
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--gold)"></div>
+        Selected
+      </div>
+    </div>
+
+    <div class="booking-summary" id="booking-summary">
+      <h3>Booking Summary</h3>
+      <div id="summary-seats-list"></div>
+      
+      <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <label style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 0.9rem;">
+          <span style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" id="add-snacks" onchange="updateSummary()" style="accent-color: var(--gold); transform: scale(1.2);">
+            🍿 Add Popcorn & Coke Combo
+          </span>
+          <span>+₹250</span>
+        </label>
+      </div>
+
+      <div style="margin-top: 16px; display: flex; gap: 8px;">
+        <input type="text" id="promo-code" placeholder="Promo code (Try CINE100)" class="form-input" style="padding: 8px 12px; font-size: 0.85rem;">
+        <button class="nav-btn nav-btn-outline" onclick="applyPromo()">Apply</button>
+      </div>
+      <div id="promo-message" style="font-size: 0.8rem; margin-top: 6px;"></div>
+
+      <div class="summary-total">
+        <span>Total</span>
+        <span class="total-amount">₹<span id="total-price">0</span></span>
+      </div>
+      <button class="confirm-btn" id="confirm-btn" onclick="initiateBooking()" disabled>
+        Select seats to continue
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MY BOOKINGS PAGE -->
+<div class="page hidden" id="page-bookings">
+  <div class="bookings-page">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+      <button class="back-btn" onclick="showPage('home')">← Home</button>
+      <h2 style="margin:0">My Tickets</h2>
+    </div>
+    <div id="bookings-list">
+      <div class="loader"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div id="modal-login">
+      <h2 class="modal-title">Welcome Back</h2>
+      <p class="modal-sub">Sign in to your CineHub account</p>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="form-error hidden" id="login-error"></div>
+      <button class="modal-submit" onclick="doLogin()">Sign In</button>
+      <div class="modal-switch">
+        Don't have an account? <span class="modal-link" onclick="openModal('register')">Sign Up</span>
+      </div>
+    </div>
+    <div id="modal-register" class="hidden">
+      <h2 class="modal-title">Create Account</h2>
+      <p class="modal-sub">Join CineHub for the best cinema experience</p>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" type="text" id="reg-name" placeholder="Your Name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="reg-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="reg-password" placeholder="Min. 8 chars, 1 upper, 1 lower, 1 number, 1 special" onkeydown="if(event.key==='Enter')doRegister()">
+      </div>
+      <div class="form-error hidden" id="reg-error"></div>
+      <button class="modal-submit" onclick="doRegister()">Create Account</button>
+      <div class="modal-switch">
+        Already have an account? <span class="modal-link" onclick="openModal('login')">Sign In</span>
+      </div>
+    </div>
+    <div id="modal-profile" class="hidden">
+      <h2 class="modal-title">My Profile</h2>
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <div style="font-size: 1.1rem; color: var(--text)" id="profile-name"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <div style="font-size: 1.1rem; color: var(--text)" id="profile-email"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Stats</label>
+        <div style="font-size: 0.9rem; color: var(--muted)" id="profile-stats">View your bookings in "My Tickets"</div>
+      </div>
+    </div>
+    <div id="modal-payment" class="hidden" style="text-align: left; max-width: 550px; width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 16px;">
+        <h2 class="modal-title" style="margin: 0; font-size: 1.5rem;">Payment Options</h2>
+        <div style="text-align: right;">
+          <div style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase;">Amount to Pay</div>
+          <div style="font-size: 1.25rem; color: var(--gold); font-weight: 700; font-family: 'Playfair Display', serif;" id="payment-amount">₹0</div>
+        </div>
+      </div>
+      
+      <div style="display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 140px; border-right: 1px solid var(--border); padding-right: 16px;">
+          <div class="payment-tab active" onclick="switchPaymentTab('upi', this)" style="padding: 12px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; transition: var(--transition); background: rgba(201,168,76,0.1); color: var(--gold); border: 1px solid var(--gold-dk);">
+            <div style="font-weight: 600;">UPI / QR</div>
+            <div style="font-size: 0.75rem; opacity: 0.8;">GPay, PhonePe, Paytm</div>
+          </div>
+          <div class="payment-tab" onclick="switchPaymentTab('card', this)" style="padding: 12px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; transition: var(--transition); background: transparent; color: var(--text); border: 1px solid transparent;">
+            <div style="font-weight: 600;">Credit/Debit Card</div>
+            <div style="font-size: 0.75rem; color: var(--muted);">Visa, Mastercard, RuPay</div>
+          </div>
+          <div class="payment-tab" onclick="switchPaymentTab('netbanking', this)" style="padding: 12px; border-radius: 8px; cursor: pointer; transition: var(--transition); background: transparent; color: var(--text); border: 1px solid transparent;">
+            <div style="font-weight: 600;">Net Banking</div>
+            <div style="font-size: 0.75rem; color: var(--muted);">All major banks</div>
+          </div>
+        </div>
+        
+        <div style="flex: 2; min-width: 220px;">
+          <div id="pay-upi" class="payment-content">
+            <div style="background: rgba(201,168,76,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+              <div style="display: flex; gap: 16px; align-items: flex-start;">
+                <div style="background: white; padding: 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                  <img src="photos/qr_code.jpeg" alt="QR Code" style="width: 100px; height: 100px; object-fit: contain;">
+                </div>
+                <div>
+                  <div style="font-weight: 600; font-size: 0.95rem; margin-bottom: 4px; color: var(--text);">Scan to Pay (Demo Mode)</div>
+                  <div style="font-size: 0.8rem; color: var(--muted); line-height: 1.4; margin-bottom: 8px;">Scan this QR code using your phone's camera to simulate the payment.</div>
+                  <div style="font-size: 0.75rem; color: var(--gold); background: rgba(201,168,76,0.1); padding: 6px; border-radius: 6px;">
+                    <strong>Sample Info:</strong> Use any valid-looking UPI ID like <code>success@upi</code> or <code>test@okicici</code> to proceed.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 16px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+              <span style="flex: 1; height: 1px; background: var(--border);"></span>
+              OR ENTER UPI ID
+              <span style="flex: 1; height: 1px; background: var(--border);"></span>
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 16px;">
+              <input type="text" id="upi-id-input" class="form-input" placeholder="e.g. success@upi (Sample Detail)" style="padding: 14px; font-size: 1rem;">
+            </div>
+            <button class="modal-submit" id="btn-pay-upi" onclick="processUpiPayment()">Simulate Payment</button>
+          </div>
+          
+          <div id="pay-card" class="payment-content hidden">
+            <div style="font-size: 0.8rem; color: var(--gold); background: rgba(201,168,76,0.1); padding: 8px; border-radius: 8px; margin-bottom: 16px;">
+              <strong>Sample Details:</strong> Enter any 16-digit number (e.g. <code>4111 1111 1111 1111</code>), any future expiry, and any CVV.
+            </div>
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label">Card Number</label>
+              <input type="text" class="form-input" placeholder="0000 0000 0000 0000" maxlength="19">
+            </div>
+            <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+              <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label class="form-label">Expiry</label>
+                <input type="text" class="form-input" placeholder="MM/YY" maxlength="5">
+              </div>
+              <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label class="form-label">CVV</label>
+                <input type="password" class="form-input" placeholder="123" maxlength="3">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+              <label class="form-label">Name on Card</label>
+              <input type="text" class="form-input" placeholder="John Doe">
+            </div>
+            <button class="modal-submit" id="btn-pay-card" onclick="processPayment()">Pay Securely</button>
+          </div>
+          
+          <div id="pay-netbanking" class="payment-content hidden">
+            <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">Select your bank</p>
+            <select class="form-input" style="margin-bottom: 16px; background-color: var(--card); color: var(--text);">
+              <option>HDFC Bank</option>
+              <option>ICICI Bank</option>
+              <option>State Bank of India</option>
+              <option>Axis Bank</option>
+              <option>Kotak Mahindra Bank</option>
+            </select>
+            <button class="modal-submit" id="btn-pay-nb" onclick="processPayment()">Proceed to Pay</button>
+          </div>
+        </div>
+      </div>
+      
+      <div id="payment-status-message" style="color: var(--muted); font-size: 0.85rem; text-align: center; height: 20px;">
+        <span style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          100% Secure Payments
+        </span>
+      </div>
+
+      <div id="payment-sim-screen" class="hidden" style="position: absolute; inset: 0; background: var(--surface); border-radius: 20px; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center;">
+        <div id="sim-loader-container" style="position: relative; width: 80px; height: 80px; margin-bottom: 24px;">
+          <svg class="timer-ring" width="80" height="80" viewBox="0 0 80 80" style="transform: rotate(-90deg);">
+            <circle cx="40" cy="40" r="36" fill="none" stroke="var(--border)" stroke-width="4"></circle>
+            <circle id="timer-circle" cx="40" cy="40" r="36" fill="none" stroke="var(--gold)" stroke-width="4" stroke-dasharray="226" stroke-dashoffset="0" style="transition: stroke-dashoffset 1s linear;"></circle>
+          </svg>
+          <div id="sim-timer-text" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 700; font-size: 1.1rem; color: var(--gold);">05:00</div>
+        </div>
+        <div id="sim-success-icon" class="hidden" style="font-size: 4rem; margin-bottom: 20px;">✅</div>
+        <h3 id="sim-title" style="margin-bottom: 12px; color: var(--gold); font-size: 1.4rem;">Awaiting Payment</h3>
+        <p id="sim-text" style="color: var(--muted); font-size: 0.95rem; margin-bottom: 24px; max-width: 300px; line-height: 1.5;">Open your UPI app and approve the payment request.</p>
+        <div id="sim-bank-logo" style="font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;">Secure Connection</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TICKET MODAL -->
+<div class="modal-overlay hidden" id="ticket-modal-overlay" onclick="closeTicketModal()">
+  <div class="modal" style="max-width: 500px;">
+    <button class="modal-close" onclick="closeTicketModal()">×</button>
+    <h2 class="modal-title">🎟️ Your Ticket</h2>
+    <div id="ticket-content">
+      <!-- Ticket details will be inserted here -->
+    </div>
+    <button class="modal-submit" onclick="closeTicketModal()">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<script>
+const API = '';  // same origin
+
+// ── State ────────────────────────────────────────────────────────────────────
+let state = {
+  user: null,
+  movies: [],
+  filteredMovies: [],
+  activeGenre: null,
+  currentMovie: null,
+  currentShowDates: [],
+  currentTheatres: [],
+  currentDate: null,
+  currentShows: [],
+  currentShow: null,
+  selectedSeats: [],
+  snacksAdded: false,
+  discount: 0,
+};
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+(async () => {
+  await checkAuth();
+  await loadMovies();
+})();
+
+function showTicket(data) {
+  const content = document.getElementById('ticket-content');
+  const movie = state.currentMovie;
+  const show = state.currentShow;
+  const seats = state.selectedSeats;
+  const total = data.total;
+  const gst = data.gst;
+  content.innerHTML = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <h3>${movie.title}</h3>
+      <p>${show.date} · ${show.time}</p>
+    </div>
+    <div style="margin-bottom: 20px;">
+      <strong>Theatre:</strong> ${show.screen}<br>
+      <strong>Name:</strong> ${state.user.name}<br>
+      <strong>Movie:</strong> ${movie.title}<br>
+      <strong>Number of Seats:</strong> ${seats.length}<br>
+      <strong>Seats:</strong> ${seats.map(s => s.id).join(', ')}<br>
+      ${state.snacksAdded ? '<strong>Add-ons:</strong> Popcorn Combo (+₹250)<br>' : ''}
+      ${state.discount > 0 ? `<strong>Discount:</strong> -₹${state.discount}<br>` : ''}
+      <strong>Price:</strong> ₹${total} (including 18% GST ₹${gst})
+    </div>
+    <div style="text-align: center;">
+      <button class="modal-submit" onclick="downloadTicket()">Download Ticket</button>
+      <button class="modal-submit" style="background: var(--muted); margin-top: 10px;" onclick="closeTicketModal()">Close</button>
+    </div>
+  `;
+  document.getElementById('ticket-modal-overlay').classList.remove('hidden');
+}
+
+// ── Auth ─────────────────────────────────────────────────────────────────────
+async function checkAuth() {
+  const res = await fetch(`${API}/api/me`, { credentials: 'include' });
+  const data = await res.json();
+  if (data.logged_in) {
+    state.user = data;
+    updateNav(true);
+  } else {
+    updateNav(false);
+  }
+}
+
+function updateNav(loggedIn) {
+  document.getElementById('btn-login').style.display    = loggedIn ? 'none' : '';
+  document.getElementById('btn-register').style.display = loggedIn ? 'none' : '';
+  document.getElementById('btn-logout').style.display   = loggedIn ? '' : 'none';
+  document.getElementById('btn-my-bookings').style.display = loggedIn ? '' : 'none';
+  document.getElementById('btn-profile').style.display = loggedIn ? '' : 'none';
+  document.getElementById('nav-user-info').classList.toggle('hidden', !loggedIn);
+  if (loggedIn) document.getElementById('nav-user-name').textContent = state.user.name;
+}
+
+async function doLogin() {
+  const email    = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const errEl    = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+  const res  = await fetch(`${API}/api/login`, {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (!res.ok) { errEl.textContent = data.error; errEl.classList.remove('hidden'); return; }
+  state.user = { name: data.name };
+  updateNav(true);
+  closeModal();
+  toast('Welcome back, ' + data.name + '!', 'success');
+}
+
+async function doRegister() {
+  const name     = document.getElementById('reg-name').value;
+  const email    = document.getElementById('reg-email').value;
+  const password = document.getElementById('reg-password').value;
+  const errEl    = document.getElementById('reg-error');
+  errEl.classList.add('hidden');
+  const res  = await fetch(`${API}/api/register`, {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ name, email, password })
+  });
+  const data = await res.json();
+  if (!res.ok) { errEl.textContent = data.error; errEl.classList.remove('hidden'); return; }
+  state.user = { name: data.name };
+  updateNav(true);
+  closeModal();
+  toast('Account created! Welcome, ' + data.name + '!', 'success');
+}
+
+async function logout() {
+  await fetch(`${API}/api/logout`, { method: 'POST', credentials: 'include' });
+  state.user = null;
+  updateNav(false);
+  showPage('home');
+  toast('Logged out successfully.', 'info');
+}
+
+// ── Movies ───────────────────────────────────────────────────────────────────
+async function loadMovies() {
+  const res  = await fetch(`${API}/api/movies`, { credentials: 'include' });
+  const data = await res.json();
+  state.movies = data;
+  state.filteredMovies = data;
+  renderGenreFilters();
+  renderMovies(data);
+}
+
+function renderGenreFilters() {
+  const genres = [...new Set(state.movies.flatMap(m => m.genre))].sort();
+  const el = document.getElementById('genre-filters');
+  el.innerHTML = `<span class="genre-chip active" onclick="filterByGenre(null, this)">All</span>` +
+    genres.map(g => `<span class="genre-chip" onclick="filterByGenre('${g}', this)">${g}</span>`).join('');
+}
+
+function filterByGenre(genre, chip) {
+  document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  state.activeGenre = genre;
+  filterMovies();
+}
+
+function filterMovies() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  state.filteredMovies = state.movies.filter(m => {
+    const matchSearch = !q || m.title.toLowerCase().includes(q) || m.genre.some(g => g.toLowerCase().includes(q));
+    const matchGenre  = !state.activeGenre || m.genre.includes(state.activeGenre);
+    return matchSearch && matchGenre;
+  });
+  renderMovies(state.filteredMovies);
+}
+
+function renderMovies(movies) {
+  const grid = document.getElementById('movies-grid');
+  document.getElementById('movie-count').textContent = `${movies.length} film${movies.length !== 1 ? 's' : ''}`;
+  if (!movies.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🎬</div><p>No movies found.</p></div>';
+    return;
+  }
+  grid.innerHTML = movies.map((m, i) => `
+    <div class="movie-card" style="animation-delay:${i*0.07}s" onclick="selectMovie('${m._id}')">
+      <img class="movie-poster" src="${m.poster}" alt="${m.title}" loading="lazy"
+           onerror="this.src='https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&q=80'">
+      <div class="movie-info">
+        <div class="movie-title">${m.title}</div>
+        <div class="movie-meta">
+          ${m.genre.slice(0,2).map(g => `<span class="badge badge-gold">${g}</span>`).join('')}
+          <span class="badge badge-blue">${m.rating}</span>
+          <span class="badge badge-purple">${m.duration}m</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.75rem;">
+          <span style="padding: 2px 8px; border-radius: 4px; background: rgba(0, 170, 255, 0.15); color: #00aaff;">🎭 ${m.language || 'Unknown'}</span>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; line-height: 1.4;">
+          <strong style="color: var(--text);">Cast:</strong> ${m.cast && m.cast.length ? m.cast.slice(0, 2).join(', ') + (m.cast.length > 2 ? '...' : '') : 'Unknown'}
+        </div>
+        <div class="movie-desc">${m.description}</div>
+        <button class="book-btn">Book Tickets →</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── Shows ────────────────────────────────────────────────────────────────────
+async function selectMovie(movieId) {
+  const movie = state.movies.find(m => m._id === movieId);
+  if (!movie) return;
+  state.currentMovie = movie;
+
+  document.getElementById('show-movie-title').textContent = movie.title;
+  document.getElementById('show-duration').textContent  = movie.duration + ' min';
+  document.getElementById('show-rating').textContent    = movie.rating;
+  document.getElementById('show-language').textContent  = movie.language;
+  document.getElementById('show-cast').textContent      = movie.cast && movie.cast.length ? movie.cast.join(', ') : 'Unknown';
+
+  showPage('shows');
+  await loadShows(movieId);
+}
+
+async function loadShows(movieId) {
+  const grid = document.getElementById('shows-grid');
+  const dp   = document.getElementById('theatre-picker');
+  grid.innerHTML = '<div class="loader"><span></span><span></span><span></span></div>';
+  dp.innerHTML = '';
+
+  const res   = await fetch(`${API}/api/shows?movie_id=${movieId}`, { credentials: 'include' });
+  const shows = await res.json();
+  
+  const now = new Date();
+  const futureShows = shows.filter(s => {
+    const [time, modifier] = s.time.split(' ');
+    let [hours, minutes] = time.split(':');
+    if (hours === '12') hours = '0';
+    if (modifier === 'PM') hours = parseInt(hours, 10) + 12;
+    const showDateTime = new Date(`${s.date}T${hours.toString().padStart(2, '0')}:${minutes}:00`);
+    return showDateTime > now;
+  });
+  
+  state.currentShows = futureShows;
+
+  const dates = [...new Set(futureShows.map(s => s.date))].sort();
+  state.currentShowDates = dates;
+  state.currentDate = dates[0] || null;
+
+  const theatres = [...new Set(futureShows.map(s => s.screen))].sort();
+  state.currentTheatres = theatres;
+  state.currentTheatre = theatres[0] || null;
+
+  function formatDateBMS(dateStr) {
+    const d = new Date(dateStr);
+    const day = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()];
+    const date = d.getDate();
+    const month = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+    return `<div style="font-size:0.75rem;text-transform:uppercase;opacity:0.8">${day}</div><div style="font-size:1.4rem;font-weight:700;margin:4px 0">${date}</div><div style="font-size:0.75rem;text-transform:uppercase;opacity:0.8">${month}</div>`;
+  }
+
+  const dateHtml = dates.map(d => `<button class="date-btn date-filter-btn ${d === state.currentDate ? 'active' : ''}" style="min-width: 70px; text-align: center; padding: 10px; border-radius:12px; line-height:1;" onclick="selectDate('${d}', this)">${formatDateBMS(d)}</button>`).join('');
+  const theatreHtml = theatres.map(t => `<button class="date-btn theatre-filter-btn ${t === state.currentTheatre ? 'active' : ''}" onclick="selectTheatre('${t}', this)">${t}</button>`).join('');
+
+  dp.innerHTML = `
+    <div style="margin-bottom:24px;">
+      <div style="font-weight:600;margin-bottom:12px;color:var(--muted)">Dates</div>
+      <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">${dateHtml}</div>
+    </div>
+    <div>
+      <div style="font-weight:600;margin-bottom:12px;color:var(--muted)">Theatres</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">${theatreHtml}</div>
+    </div>
+  `;
+
+  renderShows();
+}
+
+function selectDate(date, btn) {
+  state.currentDate = date;
+  document.querySelectorAll('.date-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderShows();
+}
+
+function selectTheatre(theatre, btn) {
+  state.currentTheatre = theatre;
+  document.querySelectorAll('.theatre-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderShows();
+}
+
+function renderShows() {
+  const grid  = document.getElementById('shows-grid');
+  const shows = state.currentShows.filter(s => s.screen === state.currentTheatre && s.date === state.currentDate);
+  if (!shows.length) {
+    grid.innerHTML = '<p style="color:var(--muted)">No shows at this theatre for the selected date.</p>';
+    return;
+  }
+  grid.innerHTML = shows.map(s => {
+    const avail  = s.available;
+    const cls    = avail > 30 ? 'avail-good' : avail > 10 ? 'avail-low' : 'avail-none';
+    const label  = avail > 30 ? `${avail} seats available` : avail > 10 ? `Only ${avail} left!` : 'Almost full!';
+    let priceRange = '₹100 – ₹220'; // default
+    if (s.screen === 'INOX') priceRange = '₹500';
+    else if (s.screen === 'PVR Cinemas') priceRange = '₹100 – ₹250';
+    return `
+      <div class="show-card" onclick="selectShow('${s._id}')">
+        <div class="show-time">${s.time}</div>
+        <div class="show-screen">${s.screen}</div>
+        <div class="show-availability ${cls}">${label}</div>
+        <div style="margin-top:12px; font-size:0.8rem; color:var(--muted)">
+          ${priceRange}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Seats ────────────────────────────────────────────────────────────────────
+async function selectShow(showId) {
+  if (!state.user) {
+    openModal('login');
+    toast('Please log in to book seats.', 'info');
+    return;
+  }
+  const res  = await fetch(`${API}/api/shows/${showId}/seats`, { credentials: 'include' });
+  const show = await res.json();
+  state.currentShow   = show;
+  state.selectedSeats = [];
+  state.snacksAdded = false;
+  state.discount = 0;
+  if(document.getElementById('add-snacks')) document.getElementById('add-snacks').checked = false;
+  if(document.getElementById('promo-code')) document.getElementById('promo-code').value = '';
+  if(document.getElementById('promo-message')) document.getElementById('promo-message').textContent = '';
+
+  document.getElementById('seat-show-info').textContent =
+    `${state.currentMovie.title} · ${show.date} · ${show.time} · ${show.screen}`;
+
+  renderSeatGrid(show);
+  updateSeatLegend(show.screen);
+  updateSummary();
+  showPage('seats');
+}
+
+function renderSeatGrid(show) {
+  const grid = document.getElementById('seat-grid');
+  const rows = [...new Set(show.seats.map(s => s.row))].sort();
+  grid.innerHTML = rows.map(r => {
+    const rowSeats = show.seats.filter(s => s.row === r);
+    return `
+      <div class="seat-row">
+        <div class="row-label">${r}</div>
+        ${rowSeats.map(s => `
+          <div class="seat ${s.type.toLowerCase()} ${s.booked ? 'booked' : ''}"
+               id="seat-${s.id}" title="${s.id} — ${s.type} ₹${s.price}"
+               onclick="${s.booked ? '' : `toggleSeat('${s.id}')`}">
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleSeat(seatId) {
+  const seat  = state.currentShow.seats.find(s => s.id === seatId);
+  const el    = document.getElementById(`seat-${seatId}`);
+  const idx   = state.selectedSeats.findIndex(s => s.id === seatId);
+  if (idx >= 0) {
+    state.selectedSeats.splice(idx, 1);
+    el.classList.remove('selected');
+  } else {
+    if (state.selectedSeats.length >= 8) { toast('Max 8 seats per booking.', 'error'); return; }
+    state.selectedSeats.push(seat);
+    el.classList.add('selected');
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const list  = document.getElementById('summary-seats-list');
+  let seatsTotal = state.selectedSeats.reduce((a, s) => a + s.price, 0);
+  state.snacksAdded = document.getElementById('add-snacks') ? document.getElementById('add-snacks').checked : false;
+  
+  let subTotal = seatsTotal + (state.snacksAdded ? 250 : 0);
+  let finalTotal = Math.max(0, subTotal - state.discount);
+  
+  document.getElementById('total-price').textContent = finalTotal;
+
+  if (!state.selectedSeats.length) {
+    list.innerHTML = '<div class="summary-row"><span style="color:var(--muted)">No seats selected yet</span></div>';
+    document.getElementById('confirm-btn').disabled = true;
+    document.getElementById('confirm-btn').textContent = 'Select seats to continue';
+  } else {
+    let snacksHtml = state.snacksAdded ? `<div class="summary-row"><span>🍿 Popcorn Combo</span><span>₹250</span></div>` : '';
+    let discountHtml = state.discount > 0 ? `<div class="summary-row"><span style="color:var(--eco-clr)">🎟️ Discount</span><span style="color:var(--eco-clr)">-₹${state.discount}</span></div>` : '';
+    
+    list.innerHTML = state.selectedSeats.map(s => `
+      <div class="summary-row">
+        <span>Seat ${s.id} <span style="color:var(--muted);font-size:0.8rem">(${s.type})</span></span>
+        <span>₹${s.price}</span>
+      </div>
+    `).join('') + snacksHtml + discountHtml;
+    
+    document.getElementById('confirm-btn').disabled = false;
+    document.getElementById('confirm-btn').textContent = `Confirm ${state.selectedSeats.length} Seat${state.selectedSeats.length > 1 ? 's' : ''} — ₹${finalTotal}`;
+  }
+}
+
+function applyPromo() {
+  const code = document.getElementById('promo-code').value.toUpperCase().trim();
+  const msgEl = document.getElementById('promo-message');
+  if (code === 'CINE100') {
+    state.discount = 100;
+    msgEl.textContent = '₹100 discount applied!';
+    msgEl.style.color = 'var(--eco-clr)';
+  } else if (code) {
+    state.discount = 0;
+    msgEl.textContent = 'Invalid promo code';
+    msgEl.style.color = 'var(--red)';
+  } else {
+    state.discount = 0;
+    msgEl.textContent = '';
+  }
+  updateSummary();
+}
+
+async function initiateBooking() {
+  if (!state.selectedSeats.length) return;
+  const btn = document.getElementById('confirm-btn');
+  btn.disabled = true; btn.textContent = 'Processing…';
+
+  const res = await fetch(`${API}/api/bookings`, {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      show_id: state.currentShow._id,
+      seats: state.selectedSeats.map(s => s.id),
+      snacks_price: state.snacksAdded ? 250 : 0,
+      discount: state.discount
+    })
+  });
+  const data = await res.json();
+
+  if (!res.ok) {
+    toast(data.error || 'Booking failed.', 'error');
+    btn.disabled = false;
+    btn.textContent = `Confirm ${state.selectedSeats.length} Seat${state.selectedSeats.length>1?'s':''}`;
+    return;
+  }
+
+  state.currentBookingId = data.booking_id;
+  btn.disabled = false;
+  btn.textContent = `Confirm ${state.selectedSeats.length} Seat${state.selectedSeats.length>1?'s':''}`;
+  
+  if (data.razorpay_order_id) {
+    razorpayCheckout(data);
+  } else {
+    openPaymentModal(data.total_with_gst);
+  }
+}
+
+function razorpayCheckout(bookingData) {
+  const options = {
+    "key": bookingData.razorpay_key,
+    "amount": bookingData.amount * 100,
+    "currency": "INR",
+    "name": "CineHub",
+    "description": `Booking for ${state.currentMovie.title}`,
+    "order_id": bookingData.razorpay_order_id,
+    "handler": function (response) {
+      processPayment({
+        payment_id: response.razorpay_payment_id,
+        order_id: response.razorpay_order_id,
+        signature: response.razorpay_signature,
+        payment_method: "Razorpay"
+      });
+    },
+    "prefill": {
+      "name": state.user.name,
+      "email": state.user.email || ""
+    },
+    "theme": {
+      "color": "#002244"
+    }
+  };
+  const rzp = new Razorpay(options);
+  rzp.on('payment.failed', function (response){
+    toast("Payment Failed: " + response.error.description, "error");
+  });
+  rzp.open();
+}
+
+function showTicket(data) {
+  const content = document.getElementById('ticket-content');
+  const movie = state.currentMovie;
+  const show = state.currentShow;
+  const seats = state.selectedSeats;
+  const total = data.total;
+  const gst = data.gst;
+  content.innerHTML = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <h3>${movie.title}</h3>
+      <p>${show.date} · ${show.time}</p>
+    </div>
+    <div style="margin-bottom: 20px;">
+      <strong>Theatre:</strong> ${show.screen}<br>
+      <strong>Name:</strong> ${state.user.name}<br>
+      <strong>Movie:</strong> ${movie.title}<br>
+      <strong>Number of Seats:</strong> ${seats.length}<br>
+      <strong>Seats:</strong> ${seats.map(s => s.id).join(', ')}<br>
+      ${state.snacksAdded ? '<strong>Add-ons:</strong> Popcorn Combo (+₹250)<br>' : ''}
+      ${state.discount > 0 ? `<strong>Discount:</strong> -₹${state.discount}<br>` : ''}
+      <strong>Price:</strong> ₹${total} (including 18% GST ₹${gst})
+    </div>
+    <div style="text-align: center;">
+      <button class="modal-submit" onclick="downloadTicket()">Download Ticket</button>
+      <button class="modal-submit" style="background: var(--muted); margin-top: 10px;" onclick="closeTicketModal()">Close</button>
+    </div>
+  `;
+  document.getElementById('ticket-modal-overlay').classList.remove('hidden');
+}
+
+function downloadHTMLBlob(ticketContent, fileName) {
+  const fullHtml = `
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Ticket - ${fileName}</title>
+        <style>
+          body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 40px; background: #eaedf2; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+          .ticket { background: linear-gradient(135deg, #001f3f, #003366); color: white; border-radius: 16px; padding: 32px; width: 100%; max-width: 450px; box-shadow: 0 20px 40px rgba(0,31,63,0.3); position: relative; overflow: hidden; }
+          .ticket::before, .ticket::after { content: ''; position: absolute; width: 30px; height: 30px; background: #eaedf2; border-radius: 50%; top: 50%; transform: translateY(-50%); }
+          .ticket::before { left: -15px; } .ticket::after { right: -15px; }
+          .divider { border-bottom: 2px dashed rgba(255,255,255,0.3); margin: 24px 0; }
+          .row { display: flex; justify-content: space-between; margin-bottom: 12px; }
+          .label { font-size: 0.8rem; text-transform: uppercase; color: rgba(255,255,255,0.6); tracking: 1px; }
+          .val { font-size: 1.1rem; font-weight: 600; }
+          .total { font-size: 1.4rem; color: #66ccff; font-weight: 700; margin-top: 4px; }
+        </style>
+      </head>
+      <body>
+        <div class="ticket">
+          ${ticketContent}
+        </div>
+      </body>
+    </html>
+  `;
+  const blob = new Blob([fullHtml], {type: 'text/html;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ticket_${fileName.replace(/\\s+/g, '_')}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('Ticket downloaded successfully!', 'success');
+}
+
+function generateTicketHTML(b) {
+  const convenienceFee = 30; // standard mock convenience fee
+  const totalBase = b.total || 0;
+  const snacksHtml = b.snacks_price ? `<div class="row"><div class="label">Food & Beverage</div><div class="val">₹${b.snacks_price}</div></div>` : '';
+  const discountHtml = b.discount ? `<div class="row"><div class="label">Discount</div><div class="val">-₹${b.discount}</div></div>` : '';
+  const finalTotal = (b.total_with_gst ? b.total_with_gst : totalBase + (b.gst || Math.round(totalBase*0.18*100)/100)) + convenienceFee;
+  
+  return `
+    <div style="text-align: center; margin-bottom: 24px;">
+      <h2 style="margin:0 0 8px; font-size: 2rem; color: #fff;">${b.movie_title || b.title}</h2>
+      <div style="font-size: 1.1rem; color: #66ccff;">${b.show_date || b.date} · ${b.show_time || b.time}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="row">
+      <div><div class="label">Theatre & Screen</div><div class="val">${b.screen}</div></div>
+      <div style="text-align:right"><div class="label">Name</div><div class="val">${b.user_name || state.user.name}</div></div>
+    </div>
+    <div class="row">
+      <div><div class="label">Seats (${(b.seats || []).length})</div><div class="val">${(b.seats || []).map(s => s.id).join(', ')}</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="row"><div class="label">Tickets Base</div><div class="val">₹${totalBase - (b.snacks_price || 0) + (b.discount || 0)}</div></div>
+    ${snacksHtml}
+    ${discountHtml}
+    <div class="row"><div class="label">Convenience Fee</div><div class="val">₹${convenienceFee}</div></div>
+    <div class="row"><div class="label">GST (18%)</div><div class="val">₹${b.gst || Math.round(totalBase*0.18*100)/100}</div></div>
+    <div class="divider"></div>
+    <div class="row"><div class="label">Total Paid</div><div class="total">₹${finalTotal}</div></div>
+    <div style="text-align:center;margin-top:24px;opacity:0.6;font-size:0.8rem;">CineHub Official Ticket</div>
+  `;
+}
+
+function downloadTicket() {
+  if (!state.lastBooking) return;
+  downloadHTMLBlob(generateTicketHTML(state.lastBooking), state.lastBooking.movie_title || state.lastBooking.title);
+}
+
+function downloadPastTicket(bookingJSON) {
+  const b = JSON.parse(decodeURIComponent(bookingJSON));
+  downloadHTMLBlob(generateTicketHTML(b), b.movie_title);
+}
+
+function updateSeatLegend(screen) {
+  const legend = document.querySelector('.seat-legend');
+  if (screen === 'INOX') {
+    legend.innerHTML = `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(68,255,136,0.2);border-color:rgba(68,255,136,0.4)"></div>
+        Standard — ₹500
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.08)"></div>
+        Booked
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--gold)"></div>
+        Selected
+      </div>
+    `;
+  } else if (screen === 'PVR Cinemas') {
+    legend.innerHTML = `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,102,170,0.2);border-color:rgba(255,102,170,0.4)"></div>
+        Classic — ₹100
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(68,255,136,0.2);border-color:rgba(68,255,136,0.4)"></div>
+        Standard — ₹250
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.08)"></div>
+        Booked
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--gold)"></div>
+        Selected
+      </div>
+    `;
+  } else {
+    legend.innerHTML = `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,102,170,0.2);border-color:rgba(255,102,170,0.4)"></div>
+        Classic — ₹100
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(68,255,136,0.2);border-color:rgba(68,255,136,0.4)"></div>
+        Standard — ₹220
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.08)"></div>
+        Booked
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--gold)"></div>
+        Selected
+      </div>
+    `;
+  }
+}
+
+// ── My Bookings ───────────────────────────────────────────────────────────────
+async function showMyBookings() {
+  if (!state.user) { openModal('login'); return; }
+  showPage('bookings');
+  const res      = await fetch(`${API}/api/bookings`, { credentials: 'include' });
+  const bookings = await res.json();
+  const list = document.getElementById('bookings-list');
+
+  if (!bookings.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🎟️</div>
+        <p>You haven't booked any tickets yet.</p>
+        <button class="book-btn" style="max-width:200px;margin:0 auto" onclick="showPage('home')">Browse Movies</button>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = bookings.map(b => `
+    <div class="booking-card">
+      <div class="booking-card-header">
+        <div class="booking-movie-title">${b.movie_title}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="book-btn" style="padding:4px 12px;font-size:0.75rem;" onclick="downloadPastTicket('${encodeURIComponent(JSON.stringify(b))}')">Download Ticket</button>
+          <span class="booking-status status-${b.status}">${b.status}</span>
+        </div>
+      </div>
+      <div class="booking-details">
+        <div class="booking-detail">
+          <div class="booking-detail-label">Date</div>
+          <div class="booking-detail-value">${b.show_date}</div>
+        </div>
+        <div class="booking-detail">
+          <div class="booking-detail-label">Time</div>
+          <div class="booking-detail-value">${b.show_time}</div>
+        </div>
+        <div class="booking-detail">
+          <div class="booking-detail-label">Screen</div>
+          <div class="booking-detail-value">${b.screen}</div>
+        </div>
+      </div>
+      <div class="booking-seats">
+        <div class="booking-seats-label">Seats</div>
+        <div class="seats-chips">
+          ${b.seats.map(s => `<span class="seat-chip">${s.id}</span>`).join('')}
+        </div>
+      </div>
+      <div class="booking-footer">
+        <div class="booking-total">
+          <div style="color:var(--muted);font-size:0.8rem">Base ₹${b.total} + GST ₹${b.gst || Math.round(b.total*0.18*100)/100}</div>
+          Total: <strong>₹${b.total_with_gst || b.total + (b.gst || Math.round(b.total*0.18*100)/100)}</strong>
+        </div>
+        ${b.status === 'confirmed' ? `<button class="cancel-btn" onclick="cancelBooking('${b._id}', this)">Cancel Ticket</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function cancelBooking(bookingId, btn) {
+  if (!confirm('Are you sure you want to cancel this booking?')) return;
+  btn.disabled = true; btn.textContent = 'Cancelling…';
+  const res = await fetch(`${API}/api/bookings/${bookingId}`, {
+    method: 'DELETE', credentials: 'include'
+  });
+  if (res.ok) {
+    toast('Booking cancelled.', 'info');
+    showMyBookings();
+  } else {
+    toast('Failed to cancel.', 'error');
+    btn.disabled = false; btn.textContent = 'Cancel Ticket';
+  }
+}
+
+// ── Pages ────────────────────────────────────────────────────────────────────
+function showPage(name) {
+  ['home','shows','seats','bookings'].forEach(p => {
+    document.getElementById(`page-${p}`).classList.toggle('hidden', p !== name);
+  });
+  window.scrollTo(0, 0);
+}
+
+// ── Modal ────────────────────────────────────────────────────────────────────
+function openModal(type) {
+  document.getElementById('modal-overlay').classList.remove('hidden');
+  document.getElementById('modal-login').classList.toggle('hidden', type !== 'login');
+  document.getElementById('modal-register').classList.toggle('hidden', type !== 'register');
+  document.getElementById('modal-profile')?.classList.toggle('hidden', type !== 'profile');
+  document.getElementById('modal-payment')?.classList.toggle('hidden', type !== 'payment');
+  document.getElementById('login-error').classList.add('hidden');
+  document.getElementById('reg-error').classList.add('hidden');
+
+  if (type === 'profile' && state.user) {
+    document.getElementById('profile-name').textContent = state.user.name;
+    document.getElementById('profile-email').textContent = state.user.email || 'N/A';
+  }
+}
+
+function switchPaymentTab(tabId, el) {
+  document.querySelectorAll('.payment-tab').forEach(t => {
+    t.style.background = 'transparent';
+    t.style.color = 'var(--text)';
+    t.style.borderColor = 'transparent';
+  });
+  el.style.background = 'rgba(201,168,76,0.1)';
+  el.style.color = 'var(--gold)';
+  el.style.borderColor = 'var(--gold-dk)';
+  
+  document.querySelectorAll('.payment-content').forEach(c => c.classList.add('hidden'));
+  document.getElementById('pay-' + tabId).classList.remove('hidden');
+}
+
+function openPaymentModal(finalTotal) {
+  document.getElementById('payment-amount').textContent = '₹' + finalTotal;
+  
+  document.getElementById('upi-id-input').value = '';
+  document.getElementById('btn-pay-upi').innerHTML = `Pay ₹${finalTotal}`;
+  document.getElementById('btn-pay-card').innerHTML = `Pay Securely ₹${finalTotal}`;
+  document.getElementById('btn-pay-nb').innerHTML = `Proceed to Pay ₹${finalTotal}`;
+  
+  const statusEl = document.getElementById('payment-status-message');
+  if(statusEl) statusEl.innerHTML = '<span style="display: flex; align-items: center; justify-content: center; gap: 6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>100% Secure Payments</span>';
+  
+  openModal('payment');
+}
+
+async function processUpiPayment() {
+  const upiId = document.getElementById('upi-id-input').value.trim();
+  if (upiId && !upiId.includes('@')) {
+    toast('Please enter a valid UPI ID (e.g. name@bank)', 'error');
+    return;
+  }
+  
+  // Set up BMS-style timer screen for UPI
+  const simScreen = document.getElementById('payment-sim-screen');
+  const simTitle = document.getElementById('sim-title');
+  const simText = document.getElementById('sim-text');
+  const simLoaderContainer = document.getElementById('sim-loader-container');
+  const timerCircle = document.getElementById('timer-circle');
+  const timerText = document.getElementById('sim-timer-text');
+  const simSuccess = document.getElementById('sim-success-icon');
+
+  if (simScreen) {
+    simScreen.classList.remove('hidden');
+    simLoaderContainer.classList.remove('hidden');
+    simSuccess.classList.add('hidden');
+    simTitle.textContent = 'Awaiting Payment';
+    simTitle.style.color = 'var(--gold)';
+    
+    if (upiId) {
+      simText.innerHTML = `Please open your UPI app and approve the request sent to <strong>${upiId}</strong>.`;
+    } else {
+      simText.innerHTML = `Please scan the QR code with your UPI app and complete the payment.`;
+    }
+    
+    // Start 5 minute countdown
+    let timeLeft = 300; 
+    const totalTime = 300;
+    
+    const timerInterval = setInterval(() => {
+      timeLeft--;
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      timerText.textContent = `0${m}:${s < 10 ? '0' : ''}${s}`;
+      
+      const offset = 226 - (timeLeft / totalTime) * 226;
+      timerCircle.style.strokeDashoffset = offset;
+      
+      if (timeLeft <= 0) clearInterval(timerInterval);
+    }, 1000);
+
+    // Simulate polling for 5-7 seconds then succeeding
+    const simulatedDelay = Math.floor(Math.random() * 3000) + 4000; 
+    
+    await new Promise(r => setTimeout(r, simulatedDelay));
+    clearInterval(timerInterval);
+    
+    processPayment({ payment_method: "UPI", payment_id: "UPI_" + (upiId || "QR") }, simScreen, simTitle, simText, simLoaderContainer, simSuccess);
+  }
+}
+
+async function processPayment(paymentData, simScreen=null, simTitle=null, simText=null, simLoaderContainer=null, simSuccess=null) {
+  const btns = [document.getElementById('btn-pay-upi'), document.getElementById('btn-pay-card'), document.getElementById('btn-pay-nb')];
+  btns.forEach(b => { if(b) b.disabled = true; });
+
+  // If not coming from UPI, show generic loading
+  if (!simScreen) {
+    simScreen = document.getElementById('payment-sim-screen');
+    simTitle = document.getElementById('sim-title');
+    simText = document.getElementById('sim-text');
+    simLoaderContainer = document.getElementById('sim-loader-container');
+    simSuccess = document.getElementById('sim-success-icon');
+    
+    if (simScreen) {
+      simScreen.classList.remove('hidden');
+      simLoaderContainer.classList.add('hidden'); // Hide timer ring for cards
+      simSuccess.classList.add('hidden');
+      simTitle.textContent = 'Processing Payment';
+      simTitle.style.color = 'var(--gold)';
+      simText.innerHTML = 'Connecting to secure bank gateway... <br><br> <div class="loader" style="padding:0"><span></span><span></span><span></span></div>';
+    }
+    await new Promise(r => setTimeout(r, 2000));
+  }
+
+  const res = await fetch(`${API}/api/bookings/${state.currentBookingId}/pay`, {
+    method: 'POST', credentials: 'include',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(paymentData || {})
+  });
+  const data = await res.json();
+  
+  if (!res.ok) {
+    if (simScreen) {
+      simTitle.textContent = 'Payment Failed';
+      simTitle.style.color = 'var(--red)';
+      simText.innerHTML = data.error || 'The bank declined the transaction.';
+      simLoaderContainer.classList.add('hidden');
+    }
+    setTimeout(() => {
+      if (simScreen) simScreen.classList.add('hidden');
+      btns.forEach(b => { if(b) b.disabled = false; });
+    }, 3000);
+    return;
+  }
+  
+  // Success state in simulation
+  if (simScreen) {
+    simTitle.textContent = 'Payment Successful';
+    simTitle.style.color = 'var(--eco-clr)';
+    simText.innerHTML = 'Your tickets are being generated...';
+    simLoaderContainer.classList.add('hidden');
+    simSuccess.classList.remove('hidden');
+  }
+
+  await new Promise(r => setTimeout(r, 1500));
+  
+  toast('🎬 Booking confirmed! Enjoy the show!', 'success');
+  
+  state.lastBooking = { 
+    ...state.currentShow, 
+    movie_title: state.currentMovie.title, 
+    user_name: state.user.name,
+    seats: [...state.selectedSeats], 
+    snacks_price: state.snacksAdded ? 250 : 0,
+    discount: state.discount,
+    total: data.total,
+    gst: data.gst,
+    total_with_gst: data.total_with_gst
+  };
+  
+  showTicket(data);
+  const showRes  = await fetch(`${API}/api/shows/${state.currentShow._id}/seats`, { credentials: 'include' });
+  state.currentShow   = await showRes.json();
+  state.selectedSeats = [];
+  renderSeatGrid(state.currentShow);
+  updateSummary();
+  
+  btns.forEach(b => { if(b) b.disabled = false; });
+  state.currentBookingId = null;
+  
+  setTimeout(() => {
+    if (simScreen) simScreen.classList.add('hidden');
+    document.getElementById('modal-overlay').classList.add('hidden');
+  }, 500);
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  
+  if (!document.getElementById('modal-payment').classList.contains('hidden') && state.currentBookingId) {
+    fetch(`${API}/api/bookings/${state.currentBookingId}`, {
+      method: 'DELETE', credentials: 'include'
+    });
+    state.currentBookingId = null;
+  }
+  
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+
+function closeTicketModal() {
+  document.getElementById('ticket-modal-overlay').classList.add('hidden');
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+</script>
+</body>
+</html>
